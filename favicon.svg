@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M560 690V520L587 508M543 690V508L587 495M587 690V462L633 448M587 690H605V470L633 462M633 690V420L738 384V690H720V400L650 425V690Z"
+        transform="translate(-70 -52) scale(.15)"
+        fill="none" stroke="#c9a24a" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M7 56H24C27 51 30 51 33 56S39 61 42 56H57"
+        fill="none" stroke="#c9a24a" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
