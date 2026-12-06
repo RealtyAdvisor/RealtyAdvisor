@@ -20,7 +20,7 @@ Listings and submitted form data are stored by the server in SQLite. The browser
 
 1. Create a Node.js Web App using Node.js 24 (or another version at least 22.13).
 2. Keep npm as the package manager. Use `npm run build` as the build command and `server.js` as the entry file (the package also provides `npm start`).
-3. Set `NODE_ENV=production` and set `DATA_DIR` to an absolute, writable directory outside Hostinger's versioned deployment folders. For example: `/home/<account>/domains/<your-domain>/data`. The app now refuses to start in production without an explicit `DATA_DIR`; this prevents the SQLite database and uploaded photos from silently living inside a replaceable deployment folder.
+3. Set `NODE_ENV=production`. On Hostinger, the app stores its database, admin secret, and uploads in `/home/<account>/domains/realtyadvisorproperties.com/data`, outside the versioned deployment folders. If your hosting account uses a different persistent path, set `DATA_DIR` to that absolute path.
 4. Set `PUBLIC_SITE_URL` to the final HTTPS website origin (for example, `https://your-domain.com`, without a trailing slash). This is used in canonical tags, social metadata and the sitemap.
 5. Deploy the project. At startup, the server logs a private admin URL such as `/office/<secret>/manage.html`. Keep that URL private. The generated secret is stored under `DATA_DIR`, so it persists across deployments. Admin pages are served only under this private URL; direct requests to `/manage.html`, `/properties.html`, and the other admin paths return 404.
 6. Once the domain and SSL are active, check `/api/health`, `/robots.txt`, and `/sitemap.xml`. Add real listings through the private admin page after deployment.

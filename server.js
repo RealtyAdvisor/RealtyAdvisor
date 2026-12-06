@@ -3,6 +3,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, wri
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { homedir } from 'node:os';
 
 const root = process.cwd();
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'));
@@ -11,10 +12,14 @@ if (process.env.NODE_ENV === 'production' && !existsSync(join(distDir, 'index.ht
   throw new Error('Production build is missing. Run the configured build command before starting the server.');
 }
 const configuredDataDir = process.env.DATA_DIR?.trim();
-if (process.env.NODE_ENV === 'production' && !configuredDataDir) {
-  throw new Error('Set DATA_DIR to a persistent writable folder outside the deployment directory before starting in production.');
+// Hostinger stores each deployment in a versioned hbuilds folder. Keep the
+// production database and uploads in the account home, beside the domain's
+// deployment folders, so they survive deploys and rollbacks.
+const hostingerDataDir = join(homedir(), 'domains', 'realtyadvisorproperties.com', 'data');
+if (process.env.NODE_ENV === 'production' && configuredDataDir && !isAbsolute(configuredDataDir)) {
+  throw new Error('DATA_DIR must be an absolute, persistent folder outside the deployment directory.');
 }
-const dataDir = resolve(configuredDataDir || join(root, 'data'));
+const dataDir = resolve(configuredDataDir || (process.env.NODE_ENV === 'production' ? hostingerDataDir : join(root, 'data')));
 const uploadsDir = join(dataDir, 'uploads');
 mkdirSync(uploadsDir, { recursive: true });
 
