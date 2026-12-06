@@ -826,3 +826,18 @@ p,.listing-location,.listing-details,.listing-type,.listing-bottom .text-button,
   .footer-main.wrap{width:calc(100% - 28px);column-gap:10px}
   .footer-contact a,.footer-contact span{font-size:11px!important}
 }
+
+/* Keep the property enquiry dialog readable and scrollable on phones. */
+@media(max-width:700px){
+  .dialog-backdrop{align-items:end;padding:0}
+  .property-dialog{width:100%;max-height:92dvh;grid-template-columns:minmax(0,1fr);gap:0;border-radius:18px 18px 0 0}
+  .dialog-gallery{padding:12px 14px 8px}
+  .dialog-photo{max-height:30dvh;aspect-ratio:16/10}
+  .dialog-content{min-width:0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+  .dialog-content .listing-topline{flex-wrap:wrap}
+  .dialog-content .listing-location{min-width:0;overflow-wrap:anywhere}
+  .dialog-content h2{font-size:23px;overflow-wrap:anywhere}
+  .dialog-content .form-row{grid-template-columns:minmax(0,1fr)}
+  .dialog-content input,.dialog-content textarea{min-width:0;width:100%;font-size:16px}
+  .dialog-content .dialog-form>.button{width:100%;min-height:48px}
+}

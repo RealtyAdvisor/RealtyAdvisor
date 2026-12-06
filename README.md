@@ -14,7 +14,7 @@ React/Vite public property site with a Node.js API for shared listings, enquirie
 3. In another terminal, run `npm run dev` and open the Vite URL.
 4. The backend prints the private admin URL. For the Vite preview, use the same `/office/<secret>/manage.html` path on the Vite URL.
 
-The app clears old browser-stored listings, enquiries, requirements, service requests and saved-property IDs once on the next load.
+Listings and submitted form data are stored by the server in SQLite. The browser does not retain a local data cache. A new database starts with empty collections; add verified listings through the private admin page after deployment.
 
 ## Hostinger deployment
 

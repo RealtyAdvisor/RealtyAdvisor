@@ -44,7 +44,7 @@ const securityHeaders = {
 };
 
 function send(res, status, value, headers = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...securityHeaders, ...headers });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...securityHeaders, 'Cache-Control':'no-store', ...headers });
   res.end(JSON.stringify(value));
 }
 
@@ -91,7 +91,7 @@ async function persistCollectionImages(items) {
 function serveFile(req, res, path) {
   if (!existsSync(path)) { res.writeHead(404); res.end('Not found'); return; }
   const ext = extname(path).toLowerCase();
-  res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', ...securityHeaders, 'Cache-Control':ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable' });
+  res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream', ...securityHeaders, 'Cache-Control':ext === '.html' ? 'no-store' : 'public, max-age=31536000, immutable' });
   if (req.method === 'HEAD') res.end(); else createReadStream(path).pipe(res);
 }
 
@@ -140,7 +140,7 @@ function renderPublicHtml(req, path, source) {
   return source.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<meta\s+name="description"[^>]*>/i, '').replace('</head>', `${head}</head>`);
 }
 function sendText(req, res, status, value, contentType) {
-  res.writeHead(status, { 'Content-Type':contentType, ...securityHeaders, 'Cache-Control':'no-cache' });
+  res.writeHead(status, { 'Content-Type':contentType, ...securityHeaders, 'Cache-Control':'no-store' });
   res.end(req.method === 'HEAD' ? undefined : value);
 }
 
@@ -207,7 +207,7 @@ const server = createServer(async (req, res) => {
     if (fromDist.startsWith('..') || isAbsolute(fromDist)) { res.writeHead(404); res.end('Not found'); return; }
     if (publicHtmlPages.has(requestedFile) && existsSync(file)) {
       const html = renderPublicHtml(req, path, readFileSync(file, 'utf8'));
-      res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', ...securityHeaders, 'Cache-Control':'no-cache' });
+      res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', ...securityHeaders, 'Cache-Control':'no-store' });
       if (req.method === 'HEAD') res.end(); else res.end(html);
       return;
     }

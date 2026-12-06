@@ -28,12 +28,7 @@ import {
 import './style.css';
 
 const KEYS = { properties: 'ra_properties', enquiries: 'ra_enquiries', requirements: 'ra_requirements', serviceRequests: 'ra_service_requests' };
-const DATA_CLEANUP_MARKER = 'ra_empty_data_reset_2026_12';
-try { if (localStorage.getItem('ra_favorites_removed_v1') !== 'done') { localStorage.removeItem('ra_saved'); localStorage.setItem('ra_favorites_removed_v1', 'done'); } } catch {}
-try { if (localStorage.getItem(DATA_CLEANUP_MARKER) !== 'done') { Object.values(KEYS).forEach(key => localStorage.removeItem(key));  localStorage.setItem(DATA_CLEANUP_MARKER, 'done'); } } catch {}
-// Remove temporary/demo listings cached by earlier builds. Keep enquiries and
-// submitted requests intact; the server remains the source of truth for listings.
-try { if (localStorage.getItem('ra_demo_listings_removed_v1') !== 'done') { localStorage.removeItem(KEYS.properties); localStorage.setItem('ra_demo_listings_removed_v1', 'done'); } } catch {}
+try { if (localStorage.getItem('ra_local_data_cache_cleared_v1') !== 'done') { Object.values(KEYS).forEach(key => localStorage.removeItem(key)); localStorage.removeItem('ra_saved'); localStorage.setItem('ra_local_data_cache_cleared_v1', 'done'); } } catch {}
 const photos = {
   villa: 'photo-1600607687939-ce8a6c25118c', apartment: 'photo-1600210492486-724fe5c67fb0',
   home: 'photo-1600566753086-00f18fb6b3ea', terrace: 'photo-1600607687920-4e2a09cf159d',
@@ -42,8 +37,6 @@ const photos = {
 };
 const photo = (id, width = 1000) => id?.startsWith('data:image') || id?.startsWith('http') || id?.startsWith('/') ? id : `https://images.unsplash.com/${id || photos.villa}?auto=format&fit=crop&w=${width}&q=85`;
 const initialListings = [];
-const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
-const write = (key, value) => { localStorage.setItem(key, JSON.stringify(value)); window.dispatchEvent(new CustomEvent('ra:change', { detail:key })); };
 const collectionName = key => key.replace(/^ra_/, '').replaceAll('_', '-');
 const getAdminSecret = () => window.location.pathname.match(/^\/office\/([^/]+)\//)?.[1] || '';
 const adminApiUrl = key => `/api/admin/${encodeURIComponent(getAdminSecret())}/${collectionName(key)}`;
@@ -59,7 +52,7 @@ function cleanRupeeText(value) {
   }
   return output;
 }
-const saveEnquiry = (property, fields) => {const record={id:'ENQ-'+Date.now(),...fields,property:property.name,area:property.area,status:'New',createdAt:new Date().toISOString()};write(KEYS.enquiries,[record,...(read(KEYS.enquiries)||[])]);postPublicRecord(KEYS.enquiries,record).then(saved=>{const current=read(KEYS.enquiries)||[];write(KEYS.enquiries,current.map(item=>item.id===record.id?saved:item));}).catch(error=>console.error(error));};
+const saveEnquiry = (property, fields) => postPublicRecord(KEYS.enquiries,{...fields,property:property.name,area:property.area});
 function propertyDetailUrl(property){const url=new URL('/property.html',window.location.href);url.searchParams.set('property',property.id);return url.toString();}
 function propertyShareUrl(property){const shared={...property,image:property.image?.startsWith('data:image')?photos.villa:property.image,gallery:(property.gallery||[]).filter(image=>!image?.startsWith('data:image'))};const url=new URL('/property.html',window.location.href);url.searchParams.set('property',property.id);url.searchParams.set('shared',JSON.stringify(shared));return url.toString();}
 function readSharedProperty(){try{const value=new URLSearchParams(window.location.search).get('shared');const property=value?JSON.parse(value):null;return property&&property.id&&property.name?property:null;}catch{return null;}}
@@ -69,33 +62,25 @@ const dealName = d => ({buy:'For sale',rent:'For rent',lease:'For lease'}[d] || 
 function searchablePropertyText(item){const ignored=/image|gallery|video|url|createdAt|updatedAt|^id$/i;const words=[];for(const [key,value] of Object.entries(item||{})){if(ignored.test(key)||value==null)continue;if(['string','number','boolean'].includes(typeof value))words.push(String(value));else if(Array.isArray(value))words.push(...value.filter(part=>['string','number','boolean'].includes(typeof part)).map(String));}if(item?.beds!=null)words.push(`${item.beds} bhk`,`${item.beds}bhk`,`${item.beds} bedroom`,`${item.beds} bedrooms`);return words.join(' ').toLowerCase().replace(/,/g,' ')}
 function matchesPropertyQuery(item,query){const terms=String(query||'').toLowerCase().split(/[\s,]+/).filter(Boolean);const text=searchablePropertyText(item);return terms.every(term=>text.includes(term))}
 function useLocalCollection(key, fallback = []) {
-  const [items, setItems] = useState(() => read(key) || fallback);
+  const [items, setItems] = useState(fallback);
   useEffect(() => {
     let active=true;
     const token=getAdminSecret();
     const endpoint=key===KEYS.properties?'/api/properties':token?adminApiUrl(key):'';
     if(endpoint)fetch(endpoint).then(response=>{if(!response.ok)throw new Error('API unavailable');return response.json()}).then(async remote=>{
       if(!active)return;
-      const local=read(key);
-      if(key!==KEYS.properties&&!token&&remote.length===0&&Array.isArray(local)&&local.length)return;
-      if(key!==KEYS.properties&&token&&remote.length===0&&Array.isArray(local)&&local.length){
-        const migrated=await fetch(adminApiUrl(key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(local)});
-        if(migrated.ok)remote=await migrated.json();
-      }
-      if(active){setItems(remote);write(key,remote);}
-    }).catch(error=>console.warn(`Using local ${collectionName(key)} data:`,error.message));
-    const sync = e => { if (!e || e.key === key || e.detail === key) setItems(read(key) || fallback); };
-    window.addEventListener('storage', sync); window.addEventListener('ra:change', sync);
-    return () => { active=false;window.removeEventListener('storage', sync); window.removeEventListener('ra:change', sync); };
+      if(active)setItems(remote);
+    }).catch(error=>console.warn(`Could not load ${collectionName(key)} from the server:`,error.message));
+    return () => { active=false; };
   }, [key]);
   const update = next => {
     const previous=items;setItems(next);
     const token=getAdminSecret();
-    if(token)return fetch(adminApiUrl(key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)}).then(async response=>{if(!response.ok)throw new Error('Could not save changes');const saved=await response.json();setItems(saved);write(key,saved);return true;}).catch(error=>{console.error(error);setItems(previous);write(key,previous);return false;});
-    write(key,next);
+    if(token)return fetch(adminApiUrl(key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)}).then(async response=>{if(!response.ok)throw new Error('Could not save changes');const saved=await response.json();setItems(saved);return true;}).catch(error=>{console.error(error);setItems(previous);return false;});
     if(key===KEYS.properties)return Promise.resolve(true);
     const added=next.filter(record=>!previous.some(old=>old.id===record.id));
-    return Promise.all(added.map(record=>postPublicRecord(key,record))).then(saved=>{if(saved.length){const ids=new Set(saved.map(record=>record.id));const combined=[...saved,...next.filter(record=>!ids.has(record.id))];setItems(combined);write(key,combined);}return true;}).catch(error=>{console.error(error);setItems(previous);write(key,previous);return false;});
+    if(!added.length)return Promise.resolve(true);
+    return Promise.all(added.map(record=>postPublicRecord(key,record))).then(saved=>{const addedIds=new Set(added.map(record=>record.id));setItems([...saved,...next.filter(record=>!addedIds.has(record.id))]);return true;}).catch(error=>{console.error(error);setItems(previous);return false;});
   };
   return [items, update];
 }
@@ -154,7 +139,7 @@ function ListingCard({item,onOpen}) {
   </article>;
 }
 function PropertySpecs({item}){const rows=[["Super built-up area",item.areaSqft,Ruler],["Availability",item.availability,CalendarDays],["Furnishing",item.furnishing,Sofa],["Floor",item.floor&&item.totalFloors?item.floor+" of "+item.totalFloors:item.floor,Layers3],["Balconies",item.balconies,DoorOpen],["Other rooms",item.otherRooms,DoorOpen],["Duplex",item.duplex?"Yes":null,Home],["Covered parking",item.coveredParking,CarFront],["Open parking",item.openParking,CarFront],["Facing",item.facing||item.facingFeatures,Compass],["Ownership",item.ownership,FileCheck2],["Open sides",item.openSides,Route],["Overlooking",item.overlooking,Trees],["Power backup",item.powerBackup,Zap],["Flooring",item.flooring,Layers3],["Road width",item.roadWidth,Route],["Location advantages",item.locationAdvantages,MapPinned],["Pricing",item.negotiable?"Price negotiable":null,CircleDollarSign]].filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!==""&&v!==0);return rows.length?<dl className="property-specs">{rows.map(([label,value,Icon])=><div key={label}><span className="spec-icon"><Icon size={17}/></span><span className="spec-copy"><dt>{label}</dt><dd>{value}</dd></span></div>)}</dl>:null;}
-function PropertyDialog({ item, onClose, onEnquire }) { const [sent,setSent]=useState(false); const [activePhoto,setActivePhoto]=useState(''); const [shareStatus,setShareStatus]=useState('Share'); const share=async()=>{if(!item)return;const url=propertyShareUrl(item);try{if(navigator.share)await navigator.share({title:item.name,text:'View this property from Realty Advisor',url});else await navigator.clipboard.writeText(url);setShareStatus(navigator.share?'Shared':'Link copied')}catch(error){if(error?.name==='AbortError')return;try{await navigator.clipboard.writeText(url);setShareStatus('Link copied')}catch{window.prompt('Copy this property link',url)}}window.setTimeout(()=>setShareStatus('Share'),2200)}; useEffect(()=>setActivePhoto(item?.image||''),[item?.id]); if (!item) return null; const gallery=[...new Set([item.image,...(item.gallery||[])].filter(Boolean))]; const active=gallery.includes(activePhoto)?activePhoto:gallery[0]; return <div className="dialog-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="property-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><button className="dialog-close icon-button" onClick={onClose} aria-label="Close"><X/></button><div className="dialog-gallery"><img className="dialog-photo" src={photo(active,1300)} alt={`${item.name} photo`}/>{gallery.length>1&&<div className="dialog-thumbnails" aria-label="Property photos">{gallery.map((image,i)=><button type="button" key={`${image}-${i}`} className={active===image?'selected':''} onClick={()=>setActivePhoto(image)} aria-label={`Show photo ${i+1}`}><img src={photo(image,180)} alt=""/></button>)}</div>}</div><div className="dialog-content"><div className="listing-topline"><span className={`deal-pill ${item.deal}`}>{dealName(item.deal)}</span><span className="listing-location"><MapPin size={14}/>{item.area}</span><button type="button" className="dialog-share" onClick={share}><Share2 size={15}/>{shareStatus}</button></div><h2 id="dialog-title">{item.name}</h2><strong className="dialog-price">{money(item)}</strong><div className="listing-details dialog-details"><span><BedDouble/>{item.beds||'—'} bedrooms</span><span><Bath/>{item.baths||'—'} bathrooms</span></div><PropertySpecs item={item}/><p>{item.description}</p><div className="feature-list">{(item.features||[]).map(x=><span key={x}><Check size={14}/>{x}</span>)}</div>{sent?<div className="success-panel"><Check/> Enquiry received. An advisor will be in touch.</div>:<form className="dialog-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onEnquire(item,Object.fromEntries(f));setSent(true)}}><h3>Would you like to know more?</h3><div className="form-row"><input name="name" placeholder="Your name" required/><input name="phone" type="tel" placeholder="Mobile number" required/></div><textarea name="notes" placeholder="Anything you'd like us to know?" rows="2"/><button className="button button-dark" type="submit">Request a call <ArrowRight size={16}/></button></form>}</div></section></div>; }
+function PropertyDialog({ item, onClose, onEnquire }) { const [sent,setSent]=useState(false); const [activePhoto,setActivePhoto]=useState(''); const [shareStatus,setShareStatus]=useState('Share'); const share=async()=>{if(!item)return;const url=propertyShareUrl(item);try{if(navigator.share)await navigator.share({title:item.name,text:'View this property from Realty Advisor',url});else await navigator.clipboard.writeText(url);setShareStatus(navigator.share?'Shared':'Link copied')}catch(error){if(error?.name==='AbortError')return;try{await navigator.clipboard.writeText(url);setShareStatus('Link copied')}catch{window.prompt('Copy this property link',url)}}window.setTimeout(()=>setShareStatus('Share'),2200)}; useEffect(()=>setActivePhoto(item?.image||''),[item?.id]); useEffect(()=>{if(!item)return;const handleKeyDown=e=>{if(e.key==='Escape')onClose()};const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';window.addEventListener('keydown',handleKeyDown);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',handleKeyDown)}},[item?.id,onClose]); if (!item) return null; const gallery=[...new Set([item.image,...(item.gallery||[])].filter(Boolean))]; const active=gallery.includes(activePhoto)?activePhoto:gallery[0]; return <div className="dialog-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="property-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><button type="button" className="dialog-close icon-button" onClick={onClose} aria-label="Close"><X/></button><div className="dialog-gallery"><img className="dialog-photo" src={photo(active,1300)} alt={`${item.name} photo`}/>{gallery.length>1&&<div className="dialog-thumbnails" aria-label="Property photos">{gallery.map((image,i)=><button type="button" key={`${image}-${i}`} className={active===image?'selected':''} onClick={()=>setActivePhoto(image)} aria-label={`Show photo ${i+1}`}><img src={photo(image,180)} alt=""/></button>)}</div>}</div><div className="dialog-content"><div className="listing-topline"><span className={`deal-pill ${item.deal}`}>{dealName(item.deal)}</span><span className="listing-location"><MapPin size={14}/>{item.area}</span><button type="button" className="dialog-share" onClick={share}><Share2 size={15}/>{shareStatus}</button></div><h2 id="dialog-title">{item.name}</h2><strong className="dialog-price">{money(item)}</strong><div className="listing-details dialog-details"><span><BedDouble/>{item.beds||'—'} bedrooms</span><span><Bath/>{item.baths||'—'} bathrooms</span></div><PropertySpecs item={item}/><p>{item.description}</p><div className="feature-list">{(item.features||[]).map(x=><span key={x}><Check size={14}/>{x}</span>)}</div>{sent?<div className="success-panel"><Check/> Enquiry received. An advisor will be in touch.</div>:<form className="dialog-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);onEnquire(item,Object.fromEntries(f));setSent(true)}}><h3>Would you like to know more?</h3><div className="form-row"><input name="name" placeholder="Your name" required/><input name="phone" type="tel" placeholder="Mobile number" required/></div><textarea name="notes" placeholder="Anything you'd like us to know?" rows="2"/><button className="button button-dark" type="submit">Request a call <ArrowRight size={16}/></button></form>}</div></section></div>; }
 function LegacyPublicSite() {
   const [properties,setProperties]=useLocalCollection(KEYS.properties, initialListings);
   const [requirements,setRequirements]=useLocalCollection(KEYS.requirements, []);
