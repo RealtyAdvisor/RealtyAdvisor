@@ -12,10 +12,9 @@ if (process.env.NODE_ENV === 'production' && !existsSync(join(distDir, 'index.ht
   throw new Error('Production build is missing. Run the configured build command before starting the server.');
 }
 const configuredDataDir = process.env.DATA_DIR?.trim();
-// Hostinger stores each deployment in a versioned hbuilds folder. Keep the
-// production database and uploads in the account home, beside the domain's
-// deployment folders, so they survive deploys and rollbacks.
-const hostingerDataDir = join(homedir(), 'domains', 'realtyadvisorproperties.com', 'data');
+// Hostinger keeps versioned deployments in hbuilds under the domain directory.
+// Store production data beside hbuilds and public_html so it survives deploys.
+const hostingerDataDir = join(homedir(), 'data');
 if (process.env.NODE_ENV === 'production' && configuredDataDir && !isAbsolute(configuredDataDir)) {
   throw new Error('DATA_DIR must be an absolute, persistent folder outside the deployment directory.');
 }
