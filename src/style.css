@@ -862,13 +862,14 @@ p,.listing-location,.listing-details,.listing-type,.listing-bottom .text-button,
 .project-sold-item span{display:block;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
 @media(max-width:700px){
   .home-about-recognition{display:block;overflow:hidden;padding:18px 0 12px}
-  .project-sold-marquee{overflow-x:auto;overscroll-behavior-inline:contain;padding:10px 12px 14px;mask-image:none;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-  .project-sold-track{display:block;width:100%;animation:none;will-change:auto}
-  .project-sold-track>.project-sold-set[aria-hidden="true"]{display:none}
-  .project-sold-set{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
-  .project-sold-item,.project-sold-item:first-child{width:auto;min-width:0;height:92px;min-height:92px;flex:none;gap:5px;padding:8px 6px;border:1px solid #e7edf2;border-radius:10px;background:#fff}
-  .project-sold-item img,.project-sold-item.prestige img,.project-sold-item.jayabheri img{width:min(100%,116px);height:48px;max-width:100%;max-height:48px;object-fit:contain;object-position:center}
-  .project-sold-item span{font-size:9px;line-height:1.15}
+  .project-sold-marquee{overflow-x:auto;overscroll-behavior-inline:contain;padding:10px 12px 14px;mask-image:none;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
+  .project-sold-marquee::-webkit-scrollbar{display:none}
+  .project-sold-track{display:flex;width:max-content;animation:project-sold-scroll 36s linear infinite;will-change:transform}
+  .project-sold-marquee:active .project-sold-track,.project-sold-marquee:focus-within .project-sold-track{animation-play-state:paused}
+  .project-sold-set{display:flex;width:auto;grid-template-columns:none;gap:8px;padding:0 4px}
+  .project-sold-item,.project-sold-item:first-child{width:116px;min-width:116px;height:92px;min-height:92px;flex:0 0 116px;gap:5px;padding:8px 6px;border:1px solid #e7edf2;border-radius:10px;background:#fff}
+  .project-sold-item img,.project-sold-item.prestige img,.project-sold-item.jayabheri img{width:min(100%,104px);height:48px;max-width:100%;max-height:48px;object-fit:contain;object-position:center}
+  .project-sold-item span{font-size:8px;line-height:1.15}
 }
 
 /* Give the footer a side-by-side brand and information layout on phones. */
