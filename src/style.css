@@ -841,3 +841,74 @@ p,.listing-location,.listing-details,.listing-type,.listing-bottom .text-button,
   .dialog-content input,.dialog-content textarea{min-width:0;width:100%;font-size:16px}
   .dialog-content .dialog-form>.button{width:100%;min-height:48px}
 }
+
+/* Mobile navigation stays visible so visitors can reach the main sections immediately. */
+@media(max-width:700px){
+  .topbar,.topbar-transparent{gap:6px;padding-inline:12px}
+  .topbar .logo,.topbar-transparent .logo{width:126px;height:52px;min-width:0;flex:0 0 126px}
+  .topbar .mobile-menu,.topbar-transparent .mobile-menu{display:none!important}
+  .topbar .public-nav,.topbar-transparent .public-nav{position:static;display:flex!important;flex:1 1 auto;align-items:center;justify-content:flex-end;gap:0;width:auto;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+  .topbar .public-nav a,.topbar-transparent .public-nav a{display:inline-flex;flex:0 0 auto;justify-content:center;min-height:40px;padding:7px 6px;font-size:12px!important;line-height:1.15;white-space:nowrap}
+  .topbar .public-nav .mobile-requirement-link,.topbar-transparent .public-nav .mobile-requirement-link,.topbar .topbar-right,.topbar-transparent .topbar-right{display:none!important}
+}
+@media(max-width:390px){
+  .topbar,.topbar-transparent{gap:3px;padding-inline:8px}
+  .topbar .logo,.topbar-transparent .logo{width:96px;flex-basis:96px}
+  .topbar .public-nav a,.topbar-transparent .public-nav a{padding-inline:4px;font-size:10px!important}
+}
+
+/* Keep every sales partner readable and separate on narrow screens. */
+.project-sold-item{min-width:0}
+.project-sold-item span{display:block;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:700px){
+  .home-about-recognition{display:block;overflow:hidden;padding:18px 0 12px}
+  .project-sold-marquee{overflow-x:auto;overscroll-behavior-inline:contain;padding:10px 12px 14px;mask-image:none;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .project-sold-track{display:block;width:100%;animation:none;will-change:auto}
+  .project-sold-track>.project-sold-set[aria-hidden="true"]{display:none}
+  .project-sold-set{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0}
+  .project-sold-item,.project-sold-item:first-child{width:auto;min-width:0;height:92px;min-height:92px;flex:none;gap:5px;padding:8px 6px;border:1px solid #e7edf2;border-radius:10px;background:#fff}
+  .project-sold-item img,.project-sold-item.prestige img,.project-sold-item.jayabheri img{width:min(100%,116px);height:48px;max-width:100%;max-height:48px;object-fit:contain;object-position:center}
+  .project-sold-item span{font-size:9px;line-height:1.15}
+}
+
+/* Give the footer a side-by-side brand and information layout on phones. */
+.footer-main.wrap{grid-template-columns:minmax(180px,.8fr) minmax(0,2.2fr);align-items:start}
+.footer-brand{min-width:0}
+.footer-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;min-width:0}
+.footer-info>*{min-width:0}
+@media(max-width:700px){
+  .whatsapp-float{width:42px;height:42px;justify-content:center;padding:0}
+  .whatsapp-float-copy{display:none}
+  .footer-main.wrap{width:calc(100% - 32px);grid-template-columns:minmax(96px,.7fr) minmax(0,1.5fr);gap:14px;padding:26px 0 22px}
+  .footer-brand{grid-column:auto;grid-row:1;align-self:start}
+  .footer-brand .logo,.site-footer .logo{width:100%;height:auto;min-width:0;max-width:132px;aspect-ratio:1.56}
+  .footer-info{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr);gap:17px}
+  .footer-info h3{margin:0 0 7px;font-size:13px}
+  .footer-links,.footer-contact{gap:6px}
+  .footer-links a,.footer-contact a,.footer-contact span{min-width:0;font-size:11px!important;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+  .footer-contact svg{flex:0 0 13px;width:13px}
+  .footer-socials{justify-self:start;align-items:flex-start}
+  .footer-social-links{gap:9px}
+  .footer-social-links>a{width:28px;height:28px}
+  .footer-social-links svg{width:22px;height:20px}
+  .footer-bottom>.wrap{width:calc(100% - 32px);min-height:46px;padding:10px 0 14px}
+}
+@media(max-width:390px){.footer-main.wrap{width:calc(100% - 24px);grid-template-columns:minmax(82px,.65fr) minmax(0,1.65fr);gap:10px}.footer-brand .logo,.site-footer .logo{max-width:112px}.footer-info{gap:15px}.footer-links a,.footer-contact a,.footer-contact span{font-size:10px!important}.footer-bottom>.wrap{width:calc(100% - 24px)}}
+
+/* Prevent long seller-provided text or feature names from pushing property cards off-screen. */
+.property-detail-wrap,.detail-heading,.detail-heading>div,.detail-media-layout,.detail-gallery-column,.detail-overview,.detail-overview>*,.detail-spec-section,.property-detail-page .property-specs,.property-detail-page .property-specs>div{min-width:0;max-width:100%}
+.detail-description,.detail-price-card,.detail-spec-section{overflow:hidden}
+.detail-description>p,.detail-description h2,.property-detail-page .property-specs dt,.property-detail-page .property-specs dd{overflow-wrap:anywhere;word-break:normal}
+.property-detail-page .property-specs dd{line-height:1.4}
+@media(max-width:480px){
+  .property-detail-wrap{width:calc(100% - 24px)}
+  .detail-heading{align-items:flex-start;gap:8px}
+  .detail-heading h1{font-size:clamp(23px,7vw,30px);overflow-wrap:anywhere}
+  .detail-heading p{min-width:0;overflow-wrap:anywhere}
+  .detail-share{flex:0 0 auto;padding:8px;font-size:11px}
+  .detail-price-card,.detail-description,.detail-spec-section{padding:17px 14px}
+  .property-detail-page .property-specs{grid-template-columns:minmax(0,1fr)}
+  .property-detail-page .property-specs>div{grid-template-columns:20px minmax(0,1fr);min-height:50px;padding:8px 0}
+  .property-detail-page .property-specs .spec-copy{min-width:0}
+  .detail-contact-actions .button{min-width:0;white-space:normal;text-align:center}
+}
