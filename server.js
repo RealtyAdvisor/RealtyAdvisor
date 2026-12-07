@@ -101,8 +101,8 @@ function serveFile(req, res, path) {
 
 const publicHtmlPages = new Set(['index.html', 'search.html', 'property.html', 'services.html', 'about.html']);
 const pageMeta = {
-  'index.html': ['Realty Advisor Hyderabad | Homes, Property Advice & Real Estate', 'Find a home, apartment, villa, workspace or land in Hyderabad with Realty Advisor. Get local real estate guidance for buying, renting or leasing.'],
-  'search.html': ['Properties for Sale & Rent in Hyderabad | Realty Advisor', 'Search homes, apartments, villas, workspaces and land in Hyderabad. Filter Realty Advisor listings by locality, budget, bedrooms and features.'],
+  'index.html': ['Realty Advisor Hyderabad | Property Consultant, Homes & Flats', 'Realty Advisor helps you search homes, flats, villas and land in Hyderabad, with local guidance for buying, renting and leasing property.'],
+  'search.html': ['2 BHK & 3 BHK Homes in Hyderabad | Realty Advisor Search', 'Browse Realty Advisor listings in Hyderabad and filter homes by 2 BHK or 3 BHK, buy or rent, budget, property type and preferred area.'],
   'property.html': ['Property Details | Realty Advisor Hyderabad', 'View property photos, features, price and location details. Contact Realty Advisor to arrange a viewing or ask about this Hyderabad property.'],
   'services.html': ['Home Deep Cleaning Services in Hyderabad | Realty Advisor', 'Request a detailed home or workspace deep clean in Hyderabad. Share your address, property size and preferred timing with Realty Advisor.'],
   'about.html': ['About Realty Advisor | Hyderabad Property Consultant', 'Meet Realty Advisor and learn about local property guidance in Hyderabad, backed by 15+ years of experience and 200+ completed property deals.']
@@ -139,12 +139,21 @@ function renderPublicHtml(req, path, source) {
   const socialImage = image ? `<meta property="og:image" content="${htmlEscape(image)}"/><meta name="twitter:image" content="${htmlEscape(image)}"/>` : '';
   const area = Number(String(property?.superBuiltUpArea || property?.areaSqft || '').replace(/,/g, '').match(/[\d.]+/)?.[0] || 0);
   const logoAsset = (() => { try { return readdirSync(join(distDir, 'assets')).find(name => name.startsWith('realty-advisor-logo-transparent-')); } catch { return ''; } })();
-  const organization = { '@context':'https://schema.org', '@type':'Organization', '@id':`${origin}/#organization`, name:'Realty Advisor', url:origin, logo:logoAsset ? `${origin}/assets/${logoAsset}` : undefined, image, description:pageMeta['index.html'][1], telephone:'+91 70134 17946', email:'realtyadvisorproperty@gmail.com', areaServed:{ '@type':'City', name:'Hyderabad' }, knowsAbout:['Residential property in Hyderabad','Property buying, renting and leasing','Deep cleaning services'], sameAs:['https://www.youtube.com/@RealtyAdvisorThirupathi','https://www.linkedin.com/in/realty-advisor-b8a2b1398/','https://www.facebook.com/share/152kTFjrYdt/?mibextid=wwXIfr'] };
-  const website = { '@context':'https://schema.org', '@type':'WebSite', '@id':`${origin}/#website`, name:'Realty Advisor', url:origin, publisher:{ '@id':`${origin}/#organization` } };
+  const organization = { '@context':'https://schema.org', '@type':'Organization', '@id':`${origin}/#organization`, name:'Realty Advisor', alternateName:'Realty Advisor Hyderabad', url:origin, logo:logoAsset ? `${origin}/assets/${logoAsset}` : undefined, image, description:pageMeta['index.html'][1], telephone:'+91 70134 17946', email:'realtyadvisorproperty@gmail.com', areaServed:{ '@type':'City', name:'Hyderabad' }, knowsAbout:['Residential property in Hyderabad','Property buying, renting and leasing','Deep cleaning services'], sameAs:['https://www.youtube.com/@RealtyAdvisorThirupathi','https://www.linkedin.com/in/realty-advisor-b8a2b1398/','https://www.facebook.com/share/152kTFjrYdt/?mibextid=wwXIfr'] };
+  const website = { '@context':'https://schema.org', '@type':'WebSite', '@id':`${origin}/#website`, name:'Realty Advisor', alternateName:'Realty Advisor Hyderabad', url:origin, publisher:{ '@id':`${origin}/#organization` } };
   const webPage = { '@context':'https://schema.org', '@type':'WebPage', name:title, description, url:canonical, isPartOf:{ '@id':`${origin}/#website` }, publisher:{ '@id':`${origin}/#organization` } };
   const structuredData = page === 'index.html' ? `<script type="application/ld+json">${JSON.stringify(organization)}</script><script type="application/ld+json">${JSON.stringify(website)}</script><script type="application/ld+json">${JSON.stringify(webPage)}</script>` : property ? `<script type="application/ld+json">${JSON.stringify({ '@context':'https://schema.org', '@type':'Residence', name:property.name || property.propertyTitle, description, url:canonical, image, address:{ '@type':'PostalAddress', addressLocality:property.area || property.location || 'Hyderabad', addressRegion:'Telangana', addressCountry:'IN' }, floorSize:area ? { '@type':'QuantitativeValue', value:area, unitCode:'FTK' } : undefined })}</script>` : `<script type="application/ld+json">${JSON.stringify(webPage)}</script>`;
   const head = `<title>${htmlEscape(title)}</title><meta name="description" content="${htmlEscape(description)}"/><meta name="robots" content="index,follow,max-image-preview:large"/><link rel="canonical" href="${htmlEscape(canonical)}"/><meta property="og:type" content="${property ? 'article' : 'website'}"/><meta property="og:site_name" content="Realty Advisor"/><meta property="og:title" content="${htmlEscape(title)}"/><meta property="og:description" content="${htmlEscape(description)}"/><meta property="og:url" content="${htmlEscape(canonical)}"/><meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"/><meta name="twitter:title" content="${htmlEscape(title)}"/><meta name="twitter:description" content="${htmlEscape(description)}"/>${socialImage}${structuredData}`;
-  return source.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<meta\s+name="description"[^>]*>/i, '').replace('</head>', `${head}</head>`);
+  const initialPropertyState = property
+    ? `<script>window.__RA_INITIAL_PROPERTIES__=${JSON.stringify([property]).replace(/</g, '\\u003c')};</script>`
+    : '';
+  const rendered = source
+    .replace(/<title>[\s\S]*?<\/title>/i, '')
+    .replace(/<meta\s+name="description"[^>]*>/i, '')
+    .replace(/<meta\s+name="robots"[^>]*>/i, '')
+    .replace(/<link\s+rel="canonical"[^>]*>/i, '')
+    .replace('</head>', `${head}</head>`);
+  return initialPropertyState ? rendered.replace('</body>', `${initialPropertyState}</body>`) : rendered;
 }
 function sendText(req, res, status, value, contentType) {
   res.writeHead(status, { 'Content-Type':contentType, ...securityHeaders, 'Cache-Control':'no-store' });
