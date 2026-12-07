@@ -862,6 +862,7 @@ p,.listing-location,.listing-details,.listing-type,.listing-bottom .text-button,
 .project-sold-item span{display:block;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
 @media(max-width:700px){
   .home-about-recognition{display:block;overflow:hidden;padding:18px 0 12px}
+  .home-about-recognition.scroll-reveal{opacity:1;transform:none;transition:none;will-change:auto}
   .project-sold-marquee{overflow-x:auto;overscroll-behavior-inline:contain;padding:10px 12px 14px;mask-image:none;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
   .project-sold-marquee::-webkit-scrollbar{display:none}
   .project-sold-track{display:flex;width:max-content;animation:project-sold-scroll 36s linear infinite;will-change:transform}
